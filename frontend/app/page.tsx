@@ -23,39 +23,134 @@ interface DocMeta {
   file_size_kb?: number;
 }
 
-interface AppStatus {
+interface LawStatus {
   ready: boolean;
-  pdf_exists: boolean;
-  meta: DocMeta;
+  meta?: DocMeta;
+  label_ar: string;
+  label_en: string;
+}
+
+interface AppStatus {
+  laws?: Record<string, LawStatus>;
+}
+
+type LawType = 'penal' | 'labor' | 'all';
+
+interface LawTypeConfig {
+  key: LawType;
+  icon: string;
+  label_ar: string;
+  label_en: string;
+  desc_ar: string;
+  desc_en: string;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const API_BASE = "http://localhost:8000";
 
-const SUGGESTIONS_AR = [
+const LAW_TYPE_CONFIGS: LawTypeConfig[] = [
+  {
+    key: 'penal',
+    icon: '⚖️',
+    label_ar: 'قانون العقوبات',
+    label_en: 'Penal Code',
+    desc_ar: 'قانون العقوبات المصري',
+    desc_en: 'Egyptian Penal Code',
+  },
+  {
+    key: 'labor',
+    icon: '💼',
+    label_ar: 'قانون العمل',
+    label_en: 'Labor Law',
+    desc_ar: 'قانون العمل المصري',
+    desc_en: 'Egyptian Labor Law',
+  },
+  {
+    key: 'all',
+    icon: '🏛️',
+    label_ar: 'جميع القوانين',
+    label_en: 'All Laws',
+    desc_ar: 'البحث في جميع القوانين المتاحة',
+    desc_en: 'Search across all available laws',
+  },
+];
+
+const SUGGESTIONS_PENAL_AR = [
   { icon: "⚖️", text: "ما هي عقوبة السرقة في قانون العقوبات؟" },
   { icon: "🔒", text: "ما هي عقوبة الاغتصاب؟" },
   { icon: "💼", text: "ما هي عقوبة الرشوة والفساد؟" },
   { icon: "🏠", text: "ما هي جرائم انتهاك حرمة المنازل؟" },
 ];
 
-const SUGGESTIONS_EN = [
+const SUGGESTIONS_PENAL_EN = [
   { icon: "⚖️", text: "What is the punishment for theft?" },
   { icon: "🔒", text: "What are the penalties for assault?" },
   { icon: "💼", text: "What does the law say about bribery?" },
   { icon: "🏠", text: "What are the penalties for trespassing?" },
 ];
 
-const TIPS_AR = [
+const SUGGESTIONS_LABOR_AR = [
+  { icon: "⏰", text: "ما هي ساعات العمل الرسمية؟" },
+  { icon: "🚫", text: "ما هي شروط فصل الموظف؟" },
+  { icon: "🏖️", text: "ما هي حقوق الإجازات السنوية؟" },
+  { icon: "📝", text: "ما هي شروط عقد العمل؟" },
+];
+
+const SUGGESTIONS_LABOR_EN = [
+  { icon: "⏰", text: "What are the official working hours?" },
+  { icon: "🚫", text: "What are the conditions for terminating an employee?" },
+  { icon: "🏖️", text: "What are the annual leave rights?" },
+  { icon: "📝", text: "What are the requirements for an employment contract?" },
+];
+
+const SUGGESTIONS_ALL_AR = [
+  SUGGESTIONS_PENAL_AR[0],
+  SUGGESTIONS_LABOR_AR[1],
+  SUGGESTIONS_PENAL_AR[2],
+  SUGGESTIONS_LABOR_AR[3],
+];
+
+const SUGGESTIONS_ALL_EN = [
+  SUGGESTIONS_PENAL_EN[0],
+  SUGGESTIONS_LABOR_EN[1],
+  SUGGESTIONS_PENAL_EN[2],
+  SUGGESTIONS_LABOR_EN[3],
+];
+
+const TIPS_PENAL_AR = [
   "ما هي عقوبة القتل العمد؟",
   "ما هي جرائم التزوير؟",
   "ما هو الفرق بين الجناية والجنحة؟",
 ];
 
-const TIPS_EN = [
+const TIPS_PENAL_EN = [
   "Penalties for first-degree murder?",
   "What is considered forgery?",
   "Difference between felony and misdemeanor?",
+];
+
+const TIPS_LABOR_AR = [
+  "هل يوجد حد أدنى للأجور؟",
+  "كيف تحسب مكافأة نهاية الخدمة؟",
+  "ما هي حقوق الموظف في إصابات العمل؟",
+];
+
+const TIPS_LABOR_EN = [
+  "Is there a minimum wage?",
+  "How is end of service gratuity calculated?",
+  "What are employee rights for work injuries?",
+];
+
+const TIPS_ALL_AR = [
+  TIPS_PENAL_AR[0],
+  TIPS_LABOR_AR[0],
+  TIPS_PENAL_AR[2],
+];
+
+const TIPS_ALL_EN = [
+  TIPS_PENAL_EN[0],
+  TIPS_LABOR_EN[0],
+  TIPS_PENAL_EN[2],
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -70,6 +165,7 @@ function uid(): string {
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [lang, setLang] = useState<"ar" | "en">("ar");
+  const [lawType, setLawType] = useState<LawType>("penal");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -83,6 +179,29 @@ export default function HomePage() {
   const abortRef = useRef<AbortController | null>(null);
 
   const isAr = lang === "ar";
+  
+  const currentLawConfig = LAW_TYPE_CONFIGS.find((lt) => lt.key === lawType) || LAW_TYPE_CONFIGS[0];
+
+  const getSuggestions = () => {
+    if (lawType === 'penal') return isAr ? SUGGESTIONS_PENAL_AR : SUGGESTIONS_PENAL_EN;
+    if (lawType === 'labor') return isAr ? SUGGESTIONS_LABOR_AR : SUGGESTIONS_LABOR_EN;
+    return isAr ? SUGGESTIONS_ALL_AR : SUGGESTIONS_ALL_EN;
+  };
+
+  const getTips = () => {
+    if (lawType === 'penal') return isAr ? TIPS_PENAL_AR : TIPS_PENAL_EN;
+    if (lawType === 'labor') return isAr ? TIPS_LABOR_AR : TIPS_LABOR_EN;
+    return isAr ? TIPS_ALL_AR : TIPS_ALL_EN;
+  };
+
+  const changeLawType = (newType: LawType) => {
+    if (lawType === newType) return;
+    setLawType(newType);
+    if (isStreaming) abortRef.current?.abort();
+    setMessages([]);
+    setSources([]);
+    setIsStreaming(false);
+  };
 
   // ── Poll status ──────────────────────────────────────────────────────────────
   const checkStatus = useCallback(async () => {
@@ -90,11 +209,13 @@ export default function HomePage() {
       const res = await fetch(`${API_BASE}/api/status`);
       const data: AppStatus = await res.json();
       setAppStatus(data);
-      if (!data.ready && data.pdf_exists) {
-        setIsIngesting(true);
-      } else {
-        setIsIngesting(false);
+      
+      let anyIngesting = false;
+      if (data.laws) {
+        // If any law type is present and not ready, consider it ingesting
+        anyIngesting = Object.values(data.laws).some((law) => !law.ready);
       }
+      setIsIngesting(anyIngesting);
     } catch {
       // backend not running yet
     }
@@ -139,7 +260,7 @@ export default function HomePage() {
       fetch(`${API_BASE}/api/chat/sources`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, law_type: lawType }),
       })
         .then((r) => r.json())
         .then((d) => setSources(d.sources || []))
@@ -151,7 +272,7 @@ export default function HomePage() {
         const res = await fetch(`${API_BASE}/api/chat/stream`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, chat_history: messages }),
+          body: JSON.stringify({ question, law_type: lawType, chat_history: messages }),
           signal: abortRef.current.signal,
         });
 
@@ -204,7 +325,7 @@ export default function HomePage() {
         setIsStreaming(false);
       }
     },
-    [isStreaming]
+    [isStreaming, lawType, messages]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -227,23 +348,28 @@ export default function HomePage() {
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────
-  const suggestions = isAr ? SUGGESTIONS_AR : SUGGESTIONS_EN;
-  const tips = isAr ? TIPS_AR : TIPS_EN;
+  const suggestions = getSuggestions();
+  const tips = getTips();
+  const currentLawStatus: LawStatus | undefined = lawType === 'all' 
+    ? { ready: appStatus?.laws ? Object.values(appStatus.laws).every(l => l.ready) : false, label_ar: 'جميع القوانين', label_en: 'All Laws' }
+    : appStatus?.laws?.[lawType];
+  
+  const isSelectedReady = currentLawStatus?.ready;
 
   return (
     <>
-      {/* Ingestion Overlay */}
-      {isIngesting && (
+      {/* Ingestion Overlay — only show when the SELECTED law type is not ready */}
+      {!isSelectedReady && appStatus && (
         <div className="ingest-overlay">
           <div className="ingest-card">
             <span className="ingest-icon">⚙️</span>
             <div className="ingest-title">
-              {isAr ? "جاري فهرسة الوثيقة..." : "Indexing Document..."}
+              {isAr ? "جاري فهرسة الوثائق..." : "Indexing Documents..."}
             </div>
             <p className="ingest-desc">
               {isAr
-                ? "يتم الآن استخراج النص وإنشاء التضمينات الدلالية لقانون العقوبات. قد يستغرق هذا دقيقة."
-                : "Extracting text and generating semantic embeddings for the Penal Code. This may take a minute."}
+                ? "يتم الآن استخراج النص وإنشاء التضمينات الدلالية للقوانين. قد يستغرق هذا بعض الوقت."
+                : "Extracting text and generating semantic embeddings for the laws. This may take some time."}
             </p>
             <div className="progress-bar">
               <div className="progress-fill" />
@@ -264,7 +390,7 @@ export default function HomePage() {
                   {isAr ? "المساعد القانوني" : "Legal AI Assistant"}
                 </span>
                 <span className="app-title-sub">
-                  {isAr ? "قانون العقوبات المصري" : "Egyptian Penal Code"}
+                  {isAr ? currentLawConfig.label_ar : currentLawConfig.label_en}
                 </span>
               </div>
             </div>
@@ -287,28 +413,50 @@ export default function HomePage() {
               </button>
             </div>
           </div>
+          
+          {/* Law Type Selector */}
+          <div className="law-selector">
+            <div className="law-selector-label">
+              {isAr ? 'اختر نوع القانون' : 'Select Law Type'}
+            </div>
+            {LAW_TYPE_CONFIGS.map((lt) => (
+              <button
+                key={lt.key}
+                id={`law-type-${lt.key}`}
+                className={`law-type-btn ${lawType === lt.key ? 'active' : ''}`}
+                onClick={() => changeLawType(lt.key)}
+              >
+                <span className="law-type-icon">{lt.icon}</span>
+                <div className="law-type-info">
+                  <span className="law-type-name">{isAr ? lt.label_ar : lt.label_en}</span>
+                  <span className="law-type-desc">{isAr ? lt.desc_ar : lt.desc_en}</span>
+                </div>
+                {lawType === lt.key && <span className="law-type-check">✓</span>}
+              </button>
+            ))}
+          </div>
 
           {/* Document Card */}
           <div className="doc-card">
-            <span className="doc-card-icon">📜</span>
-            <div className="doc-card-title">قانون العقوبات</div>
-            <div className="doc-card-sub">Egyptian Penal Code (Arabic)</div>
+            <span className="doc-card-icon">{currentLawConfig.icon}</span>
+            <div className="doc-card-title">{isAr ? currentLawConfig.label_ar : currentLawConfig.label_en}</div>
+            <div className="doc-card-sub">{isAr ? currentLawConfig.desc_ar : currentLawConfig.desc_en}</div>
             <div className="doc-stats">
-              {appStatus?.ready ? (
+              {isSelectedReady ? (
                 <>
                   <span className="status-badge ready">
                     <span className="doc-stat-dot" />
                     {isAr ? "جاهز" : "Ready"}
                   </span>
-                  {appStatus.meta?.page_count && (
+                  {currentLawStatus?.meta?.page_count && (
                     <span className="doc-stat">
-                      📄 {appStatus.meta.page_count}{" "}
+                      📄 {currentLawStatus.meta.page_count}{" "}
                       {isAr ? "صفحة" : "pages"}
                     </span>
                   )}
-                  {appStatus.meta?.chunk_count && (
+                  {currentLawStatus?.meta?.chunk_count && (
                     <span className="doc-stat">
-                      🔢 {appStatus.meta.chunk_count}{" "}
+                      🔢 {currentLawStatus.meta.chunk_count}{" "}
                       {isAr ? "مقطع" : "chunks"}
                     </span>
                   )}
@@ -361,11 +509,15 @@ export default function HomePage() {
               <h1>{isAr ? "محادثة قانونية ذكية" : "AI Legal Chat"}</h1>
               <span>
                 {isAr
-                  ? "اسأل عن قانون العقوبات بالعربية أو الإنجليزية"
-                  : "Ask about the Penal Code in Arabic or English"}
+                  ? `اسأل عن ${currentLawConfig.label_ar} بالعربية أو الإنجليزية`
+                  : `Ask about the ${currentLawConfig.label_en} in Arabic or English`}
               </span>
             </div>
             <div className="header-actions">
+              <div className="law-type-badge">
+                <span className="law-type-badge-icon">{currentLawConfig.icon}</span>
+                {isAr ? currentLawConfig.label_ar : currentLawConfig.label_en}
+              </div>
               <button
                 id="toggle-sources-btn"
                 className="icon-btn"
@@ -390,13 +542,13 @@ export default function HomePage() {
             {messages.length === 0 ? (
               /* Welcome Screen */
               <div className="welcome-screen">
-                <div className="welcome-icon">⚖️</div>
-                <div className="welcome-title">قانون العقوبات</div>
+                <div className="welcome-icon">{currentLawConfig.icon}</div>
+                <div className="welcome-title">{isAr ? currentLawConfig.label_ar : currentLawConfig.label_en}</div>
                 <p className="welcome-subtitle">AI Legal Assistant</p>
                 <p className="welcome-desc">
                   {isAr
-                    ? "اسأل أي سؤال قانوني وسأجيبك بناءً على نصوص قانون العقوبات المصري مباشرةً، مع الإشارة إلى المواد ذات الصلة."
-                    : "Ask any legal question and I'll answer based on the Egyptian Penal Code text, citing relevant articles."}
+                    ? `اسأل أي سؤال قانوني وسأجيبك بناءً على نصوص ${currentLawConfig.label_ar} مباشرةً، مع الإشارة إلى المواد ذات الصلة.`
+                    : `Ask any legal question and I'll answer based on the ${currentLawConfig.label_en} text, citing relevant articles.`}
                 </p>
                 <div className="welcome-suggestions">
                   {suggestions.map((s, i) => (
@@ -489,14 +641,14 @@ export default function HomePage() {
                   e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
                 }}
                 onKeyDown={handleKeyDown}
-                disabled={isStreaming || !appStatus?.ready}
+                disabled={isStreaming || !isSelectedReady}
                 rows={1}
               />
               <button
                 id="send-btn"
                 className="send-btn"
                 onClick={() => sendMessage(input)}
-                disabled={isStreaming || !input.trim() || !appStatus?.ready}
+                disabled={isStreaming || !input.trim() || !isSelectedReady}
                 title={isAr ? "إرسال" : "Send"}
               >
                 {isStreaming ? (
