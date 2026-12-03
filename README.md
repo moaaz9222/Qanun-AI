@@ -1,31 +1,23 @@
 <div align="center">
 
-# ⚖️ Qanun AI — المساعد القانوني المصري الذكي
-### Next-Generation Multi-Law RAG Engine & Intelligent Legal Assistant
+![Qanun-AI Hero Banner](docs/images/hero_banner.svg)
 
+<br>
+
+[![CI](https://github.com/moaaz9222/Qanun-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/moaaz9222/Qanun-AI/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/moaaz9222/Qanun-AI?style=for-the-badge&color=818CF8)](https://github.com/moaaz9222/Qanun-AI/releases/tag/v1.0.0)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Next.js-16_App_Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![LangChain](https://img.shields.io/badge/LangChain-0.3-1C3C3C?style=for-the-badge&logo=chainlink&logoColor=white)](https://langchain.com)
-[![Groq](https://img.shields.io/badge/LLM-Groq_Llama_3.3_70B-f05023?style=for-the-badge)](https://groq.com)
-[![Embeddings](https://img.shields.io/badge/Embeddings-Google_Gemini_2-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
-[![VectorDB](https://img.shields.io/badge/VectorDB-ChromaDB_0.6-ff6600?style=for-the-badge)](https://trychroma.com)
+[![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB_0.6-ff6600?style=for-the-badge)](https://trychroma.com)
 
-<p align="center">
-  <b>منصة ذكاء اصطناعي قانونية شاملة لتحليل واسترجاع نصوص القوانين المصرية بدقة متناهية ودعم متعدد القطاعات</b>
-  <br />
-  <i>An enterprise-grade Retrieval-Augmented Generation (RAG) platform specialized in Egyptian Jurisprudence.</i>
-</p>
+<br>
 
-[✨ المميزات](#-المميزات--key-features) •
-[🏗️ الهندسة المعمارية](#️-الهندسة-المعمارية--architecture) •
-[🛠️ التقنيات](#️-التقنيات-المستخدمة--tech-stack) •
-[🚀 التشغيل](#-دليل-التشغيل--getting-started) •
-[🔌 الـ APIs](#-دليل-الـ-api--endpoints)
-
----
+![Qanun-AI Bilingual Legal RAG Workspace](docs/screenshots/qanun_ui.png)
 
 </div>
+
+---
 
 ## 🌟 رؤية المشروع / Overview
 
